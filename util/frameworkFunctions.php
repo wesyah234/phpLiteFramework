@@ -939,9 +939,9 @@ function makeFormSelect($name, $label, $values, $initialValue = null) {
 function makeFormText($name, $label, $size, $maxLength, $initialValue = null) {
   $toReturn = '<tr><td class="plf_formlabel">'.$label.'</td><td class="plf_formfield">';
 
-  $toReturn .= ' <input type="text" name="'.$name.'" id="'.$name.'" size="'.$size.'" maxlength="'.$maxlength.'"';
+  $toReturn .= ' <input type="text" name="'.$name.'" id="'.$name.'" size="'.$size.'" maxlength="'.$maxLength.'"';
   if (strlen($initialValue ?? '') > 0) {
-    $toReturn .= ' value="'.htmlspecialchars($value).'"';
+    $toReturn .= ' value="'.htmlspecialchars($initialValue).'"';
   }
   $toReturn .= '/>';
   $toReturn .= '</td></tr>';
@@ -3267,7 +3267,7 @@ function userErrorHandler($errno, $errmsg, $filename, $linenum, ?Throwable $exce
     if (!isset($_SESSION) && isset($_SERVER['HTTP_HOST'])) {
       session_start();
     }
-    $err .= ' --- MESSAGE --- : ('.$errmsg.") ";
+    $err .= ' --- MESSAGE --- : ['.get_class($exception).'] ('.$errmsg.") ";
 //    $err .= getSessionForLogging();
     $err .= "\n";
 
