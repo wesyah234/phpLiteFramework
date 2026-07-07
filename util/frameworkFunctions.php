@@ -3267,7 +3267,8 @@ function userErrorHandler($errno, $errmsg, $filename, $linenum, ?Throwable $exce
     if (!isset($_SESSION) && isset($_SERVER['HTTP_HOST'])) {
       session_start();
     }
-    $err .= ' --- MESSAGE --- : ['.get_class($exception).'] ('.$errmsg.") ";
+    $exceptionClass = $exception ? ' ['.get_class($exception).'] ' : '';
+    $err .= ' --- MESSAGE --- :'.$exceptionClass.'('.$errmsg.") ";
 //    $err .= getSessionForLogging();
     $err .= "\n";
 
