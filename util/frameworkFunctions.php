@@ -1887,7 +1887,20 @@ function destroySession() {
   // If it's desired to kill the session, also delete the session cookie.
   // Note: This will destroy the session, and not just the session data!
   if (isset($_COOKIE[session_name()])) {
-    setcookie(session_name(), '', time() - 42000, '/');
+    if (allowCrossSiteCookies()) {
+      $cookieParams = session_get_cookie_params();
+      setcookie(session_name(), '', array(
+        'expires' => time() - 42000,
+        'path' => getArrayValueAtIndex($cookieParams, 'path') ?: '/',
+        'domain' => getArrayValueAtIndex($cookieParams, 'domain') ?: '',
+        'secure' => true,
+        'httponly' => getArrayValueAtIndex($cookieParams, 'httponly') ? true : false,
+        'samesite' => 'None',
+      ));
+    }
+    else {
+      setcookie(session_name(), '', time() - 42000, '/');
+    }
   }
 
   // Finally, destroy the session.
@@ -3800,8 +3813,25 @@ function getRequestVarArrayAsNum($name, $default = array()) {
   }
 }
 
+function allowCrossSiteCookies() {
+  return defined('ALLOW_CROSS_SITE_COOKIES') && ALLOW_CROSS_SITE_COOKIES;
+}
+
 function setCookieVar($name, $value = '', $maxage = 0, $path = '', $domain = '', $secure = false, $HTTPOnly = false) {
-  setcookie(SESSION_PREFIX.$name, $value, $maxage, $path, $domain, $secure, $HTTPOnly);
+  if (allowCrossSiteCookies()) {
+    $cookiePath = isReallySet($path) ? $path : '/';
+    setcookie(SESSION_PREFIX.$name, $value, array(
+      'expires' => $maxage,
+      'path' => $cookiePath,
+      'domain' => $domain,
+      'secure' => true,
+      'httponly' => $HTTPOnly,
+      'samesite' => 'None',
+    ));
+  }
+  else {
+    setcookie(SESSION_PREFIX.$name, $value, $maxage, $path, $domain, $secure, $HTTPOnly);
+  }
 }
 
 /**
@@ -3835,7 +3865,7 @@ function getCookieVar($name) {
  */
 function delCookieVar($name) {
 //  setcookie(SESSION_PREFIX.$name, '',  time()-60000);
-  setcookie(SESSION_PREFIX.$name, '');
+  setCookieVar($name, '', time() - 60000);
 }
 
 function getGlobalVar($name) {
@@ -3919,9 +3949,20 @@ function startSession() {
     if (session_id() == '') {
       $longTimeout = 8 * 60 * 60;
       ini_set('session.gc_maxlifetime', $longTimeout);
-      session_set_cookie_params($longTimeout);
+      if (allowCrossSiteCookies()) {
+        session_set_cookie_params(array(
+          'lifetime' => 0,
+          'path' => pnGetBaseURI().'/',
+          'secure' => true,
+          'httponly' => true,
+          'samesite' => 'None',
+        ));
+      }
+      else {
+        session_set_cookie_params($longTimeout);
 //      ini_set('session.cookie_lifetime', $longTimeout);
-      session_set_cookie_params(0, pnGetBaseURI().'/');
+        session_set_cookie_params(0, pnGetBaseURI().'/');
+      }
       session_start();
     }
   }

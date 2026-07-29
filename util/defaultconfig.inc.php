@@ -134,6 +134,11 @@ setDefault('SESSION_EXPIRE_MINUTES', 30);
 // caution, only do this on systems/apps you trust to be responsible with the session
 setDefault('SESSION_HEARTBEAT_MINUTES', 0);
 
+// set to true only when this app must send cookies in cross-site requests
+// (for example, frontend hosted on a different site calling backend APIs).
+// When true, framework cookies and PHP session cookie use SameSite=None; Secure.
+setDefault('ALLOW_CROSS_SITE_COOKIES', false);
+
 // this specifies the value to store on the db when user checks 
 // a form checkbox, should probably use a number for database
 // efficiency, if possible, otherwise set it to what your 
