@@ -2705,6 +2705,8 @@ function validEmail($email) {
 /**
  * Sends separate emails to multiple persons.  Each will get their own message and not know about the others.
  * To send a single email to multiple persons where each will see the other on the To: line, see sendMailMultipleCombined()
+ * $replyToAddress sets the Reply-To header.
+ * $bounceAddress sets Return-Path. If omitted, Return-Path defaults to $replyToAddress.
  *
  * $toNamesAndAddresses can be either a string or array as follows:
  * bill@example.com,sue@example.com
@@ -2714,13 +2716,13 @@ function validEmail($email) {
  *
  * Will logError if any problems during the send.
  */
-function sendMailMultipleSeparate($replyToBounceAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null) {
+function sendMailMultipleSeparate($replyToAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null, $bounceAddress = null) {
 
   $toNamesAndAddresses = processEmailToNames_private($toNamesAndAddresses);
 
   // then with that array we built, send a separate email to each recipient
   foreach ($toNamesAndAddresses as $toAddress => $toName) {
-    sendMail($replyToBounceAddress, $fromAddress, $fromName, $toAddress, $toName, $subject, $text, $html, $attachmentFilename);
+    sendMail($replyToAddress, $fromAddress, $fromName, $toAddress, $toName, $subject, $text, $html, $attachmentFilename, $bounceAddress);
   }
 }
 
@@ -2747,6 +2749,8 @@ function processEmailToNames_private($toNamesAndAddresses) {
 /**
  * Sends a single email to multiple persons.  They will all see each other's names on the To: line of the message
  * To send separate emails to multiple persons, see sendMailMultipleSeparate().
+ * $replyToAddress sets the Reply-To header.
+ * $bounceAddress sets Return-Path. If omitted, Return-Path defaults to $replyToAddress.
  *
  * $toNamesAndAddresses can be either a string or array as follows:
  * bill@example.com,sue@example.com
@@ -2756,10 +2760,10 @@ function processEmailToNames_private($toNamesAndAddresses) {
  *
  * Will logError if any problems during the send.
  */
-function sendMailMultipleCombined($replyToBounceAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null) {
+function sendMailMultipleCombined($replyToAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null, $bounceAddress = null) {
 
   // then with that array we built, call internal private send mail function that takes an array of names and addresses directly
-  sendMail_private($replyToBounceAddress, $fromAddress, $fromName, processEmailToNames_private($toNamesAndAddresses), $subject, $text, $html, $attachmentFilename);
+  sendMail_private($replyToAddress, $fromAddress, $fromName, processEmailToNames_private($toNamesAndAddresses), $subject, $text, $html, $attachmentFilename, $bounceAddress);
 }
 
 /**
@@ -2771,8 +2775,10 @@ function makeLinksClickable($text) {
 
 /**
  * internal method used by sendMail wrapper methods, don't call directly.
+ * $replyToAddress sets Reply-To.
+ * $bounceAddress sets Return-Path and defaults to $replyToAddress when omitted.
  */
-function sendMail_private($replyToBounceAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null) {
+function sendMail_private($replyToAddress, $fromAddress, $fromName, $toNamesAndAddresses, $subject, $text, $html = NULL, $attachmentFilename = null, $bounceAddress = null) {
 
 
   if (!REALLYSENDMAIL) {
@@ -2825,7 +2831,13 @@ function sendMail_private($replyToBounceAddress, $fromAddress, $fromName, $toNam
       // this will change when we move to newer version of symfony mailer
       $message->attachFromPath($attachmentFilename);
     }
-    $message->returnPath($replyToBounceAddress);
+    if (isReallySet($replyToAddress)) {
+      $message->replyTo($replyToAddress);
+    }
+    $effectiveBounceAddress = isReallySet($bounceAddress) ? $bounceAddress : $replyToAddress;
+    if (isReallySet($effectiveBounceAddress)) {
+      $message->returnPath($effectiveBounceAddress);
+    }
     $mailer->send($message);
   } catch (\Exception $e) {
     logError("There was a problem sending mail :".$e->getMessage()."Exception stack trace: ".goodNl2br($e->getTraceAsString()));
@@ -2868,11 +2880,13 @@ function removeBlankLinesInString(&$string) {
 /**
  * Sends a single email to a single person.  If you don't know their name, leave $toName blank.
  * To send mail to multiple recipients, see sendMailMultipleCombined and sendMailMultipleSeparate
+ * $replyToAddress sets the Reply-To header.
+ * $bounceAddress sets Return-Path. If omitted, Return-Path defaults to $replyToAddress.
  * Will logError if any problems during the send.
  */
-function sendMail($replyToBounceAddress, $fromAddress, $fromName, $toAddress, $toName, $subject, $text, $html = NULL, $attachmentFilename = null) {
+function sendMail($replyToAddress, $fromAddress, $fromName, $toAddress, $toName, $subject, $text, $html = NULL, $attachmentFilename = null, $bounceAddress = null) {
 
-  sendMail_private($replyToBounceAddress, $fromAddress, $fromName, array($toAddress => $toName), $subject, $text, $html, $attachmentFilename);
+  sendMail_private($replyToAddress, $fromAddress, $fromName, array($toAddress => $toName), $subject, $text, $html, $attachmentFilename, $bounceAddress);
 
 }
 
