@@ -293,8 +293,11 @@ function is32BitSignedValue($value) {
 
 /** handy function for echoing message out for cron jobs */
 function cronLog($message) {
-  $pid = getmypid();
-  echo date("r")." (PID: $pid) - $message\n";
+  // Only output to stdout when running from CLI, not from web requests
+  if (php_sapi_name() === 'cli') {
+    $pid = getmypid();
+    echo date("r")." (PID: $pid) - $message\n";
+  }
 }
 
 /**
