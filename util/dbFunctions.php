@@ -96,7 +96,29 @@ function prepare($sql, $dbname = NULL) {
 }
 
 function getSeq($seqName, $dbname = NULL) {
-  return fetchField("select $seqName.nextval from dual", $dbname);
+  $dbconn = getNamedConnection($dbname);
+  return (string) fetchField(buildSeqSql($seqName, $dbconn->databaseType), $dbname);
+}
+
+/**
+ * Builds the "next value of a sequence" statement for the given ADOdb databaseType
+ * (oci8/oci8po/oci805 for Oracle, postgres* for PostgreSQL)
+ */
+function buildSeqSql($seqName, $databaseType) {
+  if (strpos($databaseType, 'postgres') === 0) {
+    checkSeqName($seqName);
+    return "select nextval('$seqName')";
+  }
+  if (strpos($databaseType, 'oci') === 0) {
+    checkSeqName($seqName);
+  }
+  return "select $seqName.nextval from dual";
+}
+
+function checkSeqName($seqName) {
+  if (!preg_match('/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)?$/D', $seqName)) {
+    logError("Invalid sequence name '$seqName': only letters, digits and underscores are allowed, with an optional schema prefix separated by a dot (schema.sequence)");
+  }
 }
 
 /**
