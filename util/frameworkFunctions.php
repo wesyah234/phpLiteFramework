@@ -2045,15 +2045,15 @@ function msleep($time) {
 function parseDate($date) {
   $toReturn = array();
   if (strpos($date ?? '', "/") !== false) {
-    $parts = explode('/', $date);
-    $newDate = adodb_mktime(0, 0, 0, $parts[0], $parts[1], $parts[2]);
+    $parts = explode('/', explode(' ', $date)[0]);
+    $newDate = adodb_mktime(0, 0, 0, (int)$parts[0], (int)$parts[1], (int)$parts[2]);
     $toReturn['month'] = $parts[0];
     $toReturn['day'] = $parts[1];
     $toReturn['year'] = $parts[2];
   }
   elseif (strpos($date ?? '', "-") !== false) {
-    $parts = explode('-', $date);
-    $newDate = adodb_mktime(0, 0, 0, $parts[1], $parts[2], $parts[0]);
+    $parts = explode('-', preg_split('/[ T]/', $date)[0]);
+    $newDate = adodb_mktime(0, 0, 0, (int)$parts[1], (int)$parts[2], (int)$parts[0]);
     $toReturn['month'] = $parts[1];
     $toReturn['day'] = $parts[2];
     $toReturn['year'] = $parts[0];
